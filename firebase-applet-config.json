@@ -1,0 +1,12 @@
+{
+  "projectId": "involuted-boulder-p4cnq",
+  "appId": "your-firebase-app-id",
+  "apiKey": "your-firebase-web-api-key",
+  "authDomain": "involuted-boulder-p4cnq.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-unithesismonitor-7aeb7b58-b5db-4e97-9384-a36218100cb8",
+  "storageBucket": "involuted-boulder-p4cnq.firebasestorage.app",
+  "messagingSenderId": "your-messaging-sender-id",
+  "measurementId": "",
+  "oAuthClientId": "",
+  "recaptchaSiteKey": ""
+}
