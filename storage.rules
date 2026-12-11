@@ -1,0 +1,60 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isAdminClaim() {
+      return isSignedIn()
+        && request.auth.token.role in ['super_admin', 'admin']
+        && (!('isActive' in request.auth.token) || request.auth.token.isActive != false);
+    }
+    function isSupportedDoc() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 15 * 1024 * 1024
+        && (
+          request.resource.contentType == 'application/pdf'
+          || request.resource.contentType == 'application/msword'
+          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          || request.resource.name.matches('.*\\.(pdf|doc|docx|PDF|DOC|DOCX)$')
+        );
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Thesis documents organized by studentId / docId / fileName
+    match /thesis-documents/{studentId}/{docId}/{fileName} {
+      allow read: if isSignedIn() && (
+        isAdminClaim()
+        || (resource.metadata != null && (
+          resource.metadata.studentUid == request.auth.uid
+          || resource.metadata.ownerUid == request.auth.uid
+          || resource.metadata.supervisorUid == request.auth.uid
+          || resource.metadata.uploadedByUid == request.auth.uid
+          || resource.metadata.adminUid == request.auth.uid
+        ))
+      );
+      allow create, update: if isSignedIn() && isSupportedDoc() && (
+        isAdminClaim()
+        || (
+          request.resource.metadata != null
+          && request.resource.metadata.uploadedByUid == request.auth.uid
+          && (
+            request.resource.metadata.studentUid == request.auth.uid
+            || request.resource.metadata.ownerUid == request.auth.uid
+            || request.resource.metadata.supervisorUid == request.auth.uid
+            || request.resource.metadata.adminUid == request.auth.uid
+          )
+        )
+      );
+      allow delete: if isSignedIn() && (
+        isAdminClaim()
+        || (resource.metadata != null && resource.metadata.uploadedByUid == request.auth.uid)
+      );
+    }
+  }
+}

@@ -1,0 +1,456 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user account profile with role, active status, auth provider, and security PIN state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "supervisor", "student"] },
+        "isActive": { "type": "boolean" },
+        "authProvider": { "type": "string", "maxLength": 40 },
+        "mustChangePassword": { "type": "boolean" },
+        "pinHash": { "type": "string", "maxLength": 256 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "inviteId": { "type": "string", "maxLength": 128 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "role", "mustChangePassword", "createdAt", "updatedAt"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "UID-based administrator RBAC registry supporting super_admin and admin roles without hardcoded emails.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "isActive": { "type": "boolean" },
+        "inviteId": { "type": "string", "maxLength": 128 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "fullName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "Invite": {
+      "title": "Invite",
+      "description": "Administrator-created onboarding record for admins, supervisors, or students.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "supervisor", "student"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "tempCodeHash": { "type": "string", "minLength": 32, "maxLength": 128 },
+        "used": { "type": "boolean" },
+        "usedBy": { "type": "string", "maxLength": 128 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "targetId", "fullName", "tempCodeHash", "used", "createdAt", "updatedAt"]
+    },
+    "Supervisor": {
+      "title": "Supervisor",
+      "description": "Academic thesis supervisor directory entry, quota, and atomic active workload count.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "degree": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "specialization": { "type": "string", "maxLength": 240 },
+        "quota": { "type": "integer" },
+        "activeCount": { "type": "integer" },
+        "profileUid": { "type": "string", "maxLength": 128 },
+        "isDirectoryVisible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "degree", "title", "university", "department", "specialization", "quota", "isDirectoryVisible", "createdAt", "updatedAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Faculty/teacher directory entry linked with academic supervisors.",
+      "type": "object",
+      "properties": {
+        "supervisorId": { "type": "string", "maxLength": 128 },
+        "profileUid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "degree": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "specialization": { "type": "string", "maxLength": 240 },
+        "quota": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "isDirectoryVisible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "degree", "title", "university", "department", "isActive", "isDirectoryVisible", "createdAt", "updatedAt"]
+    },
+    "ContactRecord": {
+      "title": "ContactRecord",
+      "description": "Isolated PII contact subdocument for supervisor or student.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "updatedAt"]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "Academic student cohort/group metadata.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "faculty": { "type": "string", "maxLength": 160 },
+        "degreeType": { "type": "string", "enum": ["bachelor", "master"] },
+        "academicYear": { "type": "string", "maxLength": 32 },
+        "curatorName": { "type": "string", "maxLength": 160 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "university", "degreeType", "isActive", "createdAt", "updatedAt"]
+    },
+    "Topic": {
+      "title": "Topic",
+      "description": "Thesis topic in the university catalog with archive support.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 15, "maxLength": 240 },
+        "description": { "type": "string", "minLength": 20, "maxLength": 1000 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "type": { "type": "string", "enum": ["bachelor", "master"] },
+        "supervisorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["free", "reserved", "approved", "archived"] },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "currentAssignmentId": { "type": "string", "maxLength": 128 },
+        "archivedAt": { "type": "string", "format": "date-time" },
+        "archivedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "type", "supervisorId", "status", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student thesis progress record and 7-stage milestone tracker.",
+      "type": "object",
+      "properties": {
+        "profileUid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "type": { "type": "string", "enum": ["bachelor", "master"] },
+        "group": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "topicId": { "type": "string", "maxLength": 128 },
+        "supervisorId": { "type": "string", "maxLength": 128 },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "currentAssignmentId": { "type": "string", "maxLength": 128 },
+        "progress": { "type": "integer" },
+        "originality": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "mustChangePassword": { "type": "boolean" },
+        "stages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "type", "group", "university", "progress", "isActive", "mustChangePassword", "stages", "createdAt", "updatedAt"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "Student application for a catalog topic or custom topic proposal.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["catalog", "proposal"] },
+        "topicId": { "type": "string", "maxLength": 128 },
+        "supervisorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected", "withdrawn"] },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "proposalTitle": { "type": "string", "maxLength": 240 },
+        "proposalCategory": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentUid", "kind", "supervisorId", "status", "reason", "createdAt", "updatedAt"]
+    },
+    "ThesisDocument": {
+      "title": "ThesisDocument",
+      "description": "Uploaded thesis stage document metadata referencing Firebase Storage or legacy documentContents.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "uploadedByUid": { "type": "string", "maxLength": 128 },
+        "uploadedByRole": { "type": "string", "enum": ["student", "supervisor", "admin", "super_admin"] },
+        "assignmentId": { "type": "string", "maxLength": 128 },
+        "isArchived": { "type": "boolean" },
+        "archivedAt": { "type": "string", "format": "date-time" },
+        "stageKey": { "type": "string", "enum": ["topic", "plan", "ch1", "ch2", "practice", "plagiarism", "defense"] },
+        "fileName": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "fileType": { "type": "string", "maxLength": 32 },
+        "size": { "type": "integer" },
+        "mimeType": { "type": "string", "maxLength": 160 },
+        "version": { "type": "integer" },
+        "note": { "type": "string", "maxLength": 500 },
+        "storageMode": { "type": "string", "enum": ["firestore", "storage"] },
+        "storagePath": { "type": "string", "maxLength": 360 },
+        "downloadUrl": { "type": "string", "maxLength": 1200 },
+        "uploadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "stageKey", "fileName", "size", "version", "note", "storageMode", "uploadedAt"]
+    },
+    "DocumentBlob": {
+      "title": "DocumentBlob",
+      "description": "Legacy inline base64 document payload preserved for migration compatibility.",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "dataBase64": { "type": "string", "maxLength": 950000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dataBase64", "createdAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Supervisor review feedback or stage decision comment.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "assignmentId": { "type": "string", "maxLength": 128 },
+        "isArchived": { "type": "boolean" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "author": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "kind": { "type": "string", "enum": ["approve", "revision", "comment"] },
+        "stageKey": { "type": "string", "enum": ["topic", "plan", "ch1", "ch2", "practice", "plagiarism", "defense"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "authorUid", "author", "kind", "stageKey", "text", "createdAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Student thesis consultation and milestone check-in attendance record.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "group": { "type": "string", "maxLength": 60 },
+        "supervisorId": { "type": "string", "maxLength": 128 },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "sessionDate": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["present", "late", "absent", "excused"] },
+        "note": { "type": "string", "maxLength": 400 },
+        "recordedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "sessionDate", "status", "recordedByUid", "createdAt", "updatedAt"]
+    },
+    "AssignmentHistory": {
+      "title": "AssignmentHistory",
+      "description": "Preserved assignment lifecycle record so topic unassignment never loses history.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "topicId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "topicTitle": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "supervisorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "supervisorName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["active", "completed", "cancelled"] },
+        "assignedAt": { "type": "string", "format": "date-time" },
+        "assignedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "unassignedAt": { "type": "string", "format": "date-time" },
+        "unassignedByUid": { "type": "string", "maxLength": 128 },
+        "cancelReason": { "type": "string", "maxLength": 500 },
+        "finalProgress": { "type": "integer" },
+        "finalOriginality": { "type": "integer" },
+        "stagesSnapshot": { "type": "array" },
+        "documentsCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "topicId", "topicTitle", "supervisorId", "supervisorName", "status", "assignedAt", "assignedByUid", "updatedAt"]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "User-visible activity timeline event (activityLogs and legacy activities).",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["upload", "approve", "revision", "application", "comment", "edit"] },
+        "text": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "text", "actorUid", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User-targeted notification record with optional deduplication key.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "recipientRole": { "type": "string", "enum": ["super_admin", "admin", "supervisor", "student"] },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "dedupeKey": { "type": "string", "maxLength": 160 },
+        "text": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientRole", "text", "read", "createdAt", "updatedAt"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Global platform configuration managed strictly by super_admin.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "systemName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "university": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "academicYear": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "allowCustomProposals": { "type": "boolean" },
+        "maxFileSizeMb": { "type": "integer" },
+        "defaultBachelorQuota": { "type": "integer" },
+        "defaultMasterQuota": { "type": "integer" },
+        "bootstrapOwnerUid": { "type": "string", "maxLength": 128 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["initialized", "systemName", "university", "academicYear", "allowCustomProposals", "maxFileSizeMb", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative and academic audit trail.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "entityType": { "type": "string", "enum": ["student", "supervisor", "teacher", "group", "attendance", "topic", "application", "document", "assignment", "user", "admin", "settings", "system"] },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "actorRole": { "type": "string", "enum": ["super_admin", "admin", "supervisor", "student"] },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "metadata": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "entityType", "entityId", "actorUid", "actorName", "actorRole", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Authenticated user profile, role, active state, and PIN state."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "UID-based administrator RBAC registry supporting super_admin and admin roles."
+    },
+    "/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/Invite" },
+      "description": "Administrator-created onboarding invites with temporary verification code hashes."
+    },
+    "/supervisors/{supervisorId}": {
+      "schema": { "$ref": "#/entities/Supervisor" },
+      "description": "Academic supervisor directory, quota, and workload count."
+    },
+    "/supervisors/{supervisorId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ContactRecord" },
+      "description": "Isolated supervisor PII contact details."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Academic faculty directory synchronized with supervisors."
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/Group" },
+      "description": "Academic cohort/group directory."
+    },
+    "/topics/{topicId}": {
+      "schema": { "$ref": "#/entities/Topic" },
+      "description": "Thesis topic catalog including archive status."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student thesis progress and stage milestones."
+    },
+    "/students/{studentId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ContactRecord" },
+      "description": "Isolated student PII contact details."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/Application" },
+      "description": "Student topic applications and custom proposals."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/ThesisDocument" },
+      "description": "Uploaded student document metadata."
+    },
+    "/documentContents/{documentId}": {
+      "schema": { "$ref": "#/entities/DocumentBlob" },
+      "description": "Legacy inline base64 document payload preserved for migration compatibility."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Supervisor review comments."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Student thesis consultation and milestone check-in attendance records."
+    },
+    "/assignmentHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/AssignmentHistory" },
+      "description": "Historical archive of thesis topic assignments and cancellations."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Unified system activity timeline."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Legacy activity timeline preserved for migration compatibility."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "User notifications."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "Platform-wide configuration managed by super_admin."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable security and operations audit logs."
+    }
+  }
+}
